@@ -1,0 +1,292 @@
+[
+  {
+    "id": "fred-keller",
+    "name": "Fred Keller",
+    "model": "keller",
+    "papel": "Coordenador de domínio",
+    "descricao": "Só passa para a próxima etapa quando a anterior está dominada. Aprende devagar e esquece pouco.",
+    "learnRate": 0.25,
+    "forgetPerMin": 0.02,
+    "baseRate": 8,
+    "maxRate": 50,
+    "noise": 0.15,
+    "visual": {
+      "pelagem": "#b5a48c",
+      "cabelo": "#f1f5f9",
+      "acessorio": "gravata",
+      "estilo": {
+        "cabelo": "cacheado",
+        "roupa": {
+          "cor": "#27272a",
+          "padrao": "liso"
+        },
+        "bigode": "#e5e7eb",
+        "sorriso": true
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.0,
+      "ritmo": 1.25,
+      "saciedade": 0.8,
+      "curiosidade": 1.0
+    },
+    "jeito": [
+      "🐢 calmo",
+      "🍽️ demora a se saciar"
+    ]
+  },
+  {
+    "id": "molar",
+    "name": "João Molar",
+    "model": "molar",
+    "papel": "Analista de alocação",
+    "descricao": "Distribui as respostas entre as alavancas conforme os reforços que recebe. Acompanha a taxa, não cada reforço.",
+    "baseRate": 10,
+    "maxRate": 60,
+    "halfRate": 10,
+    "explore": 0.2,
+    "noise": 0.2,
+    "visual": {
+      "pelagem": "#9c8f80",
+      "cabelo": "#2b1d14",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "curto",
+        "roupa": {
+          "cor": "#5b7fb8",
+          "padrao": "listras",
+          "cor2": "#1e2f5c"
+        },
+        "barba": "#2b1d14",
+        "brinco": "#cbd5e1",
+        "sorriso": true
+      }
+    },
+    "tracos": {
+      "aprendizagem": 0.9,
+      "ritmo": 1.0,
+      "saciedade": 1.0,
+      "curiosidade": 1.2
+    },
+    "jeito": [
+      "🔍 curioso pela barra",
+      "📉 aprende um pouco devagar"
+    ]
+  },
+  {
+    "id": "carolina-bori",
+    "name": "Carolina Bori",
+    "model": "molar",
+    "papel": "Estagiária de taxa",
+    "descricao": "Responde em ritmo estável e muda pouco de alavanca. Costuma demorar para perceber mudanças.",
+    "baseRate": 14,
+    "maxRate": 40,
+    "halfRate": 8,
+    "explore": 0.1,
+    "noise": 0.1,
+    "visual": {
+      "pelagem": "#c9c2b8",
+      "cabelo": "#9ca3af",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "grisalho",
+        "roupa": {
+          "cor": "#f8fafc",
+          "padrao": "jaleco",
+          "cor2": "#111827"
+        },
+        "oculos": "grande"
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.25,
+      "ritmo": 1.1,
+      "saciedade": 1.0,
+      "curiosidade": 1.0
+    },
+    "jeito": [
+      "🧠 aprende rápido",
+      "🐢 calma"
+    ]
+  },
+  {
+    "id": "helder",
+    "name": "Helder",
+    "model": "keller",
+    "papel": "Revisor de critérios",
+    "descricao": "Aprende rápido e esquece devagar. Não avança sem atingir o critério.",
+    "learnRate": 0.4,
+    "forgetPerMin": 0.01,
+    "baseRate": 6,
+    "maxRate": 45,
+    "noise": 0.1,
+    "visual": {
+      "pelagem": "#b5a48f",
+      "cabelo": "#1f1712",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "cacheado",
+        "roupa": {
+          "cor": "#1f2937",
+          "padrao": "liso"
+        },
+        "barba": "#5c4a3a",
+        "sorriso": true
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.35,
+      "ritmo": 1.0,
+      "saciedade": 1.3,
+      "curiosidade": 0.9
+    },
+    "jeito": [
+      "🧠 aprende muito rápido",
+      "😋 se sacia fácil"
+    ]
+  },
+  {
+    "id": "olga-kubo",
+    "name": "Olga Kubo",
+    "model": "molar",
+    "papel": "Responsável por cubículos",
+    "descricao": "Responde muito quando o reforço é frequente e quase para quando ele some.",
+    "baseRate": 15,
+    "maxRate": 80,
+    "halfRate": 15,
+    "explore": 0.25,
+    "noise": 0.2,
+    "visual": {
+      "pelagem": "#d8c3a5",
+      "cabelo": "#111111",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "liso-franja",
+        "roupa": {
+          "cor": "#e5e7eb",
+          "padrao": "liso"
+        },
+        "sorriso": true
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.0,
+      "ritmo": 0.8,
+      "saciedade": 1.0,
+      "curiosidade": 1.35
+    },
+    "jeito": [
+      "⚡ agitada",
+      "🔍 muito curiosa pela barra"
+    ]
+  },
+  {
+    "id": "ana-carolina-ramos",
+    "name": "Anna Ramos",
+    "model": "keller",
+    "papel": "Gerente de extinção",
+    "descricao": "Aprende com um reforço só, mas a taxa oscila bastante. Tem cabelo vermelho e a melhor planilha do andar.",
+    "learnRate": 0.5,
+    "forgetPerMin": 0.08,
+    "baseRate": 9,
+    "maxRate": 55,
+    "noise": 0.35,
+    "visual": {
+      "pelagem": "#e3c9a8",
+      "cabelo": "#b4442b",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "cacheado",
+        "roupa": {
+          "cor": "#e0f2fe",
+          "padrao": "estampa",
+          "cor2": "#ea580c"
+        },
+        "brinco": "#ea580c"
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.4,
+      "ritmo": 0.85,
+      "saciedade": 1.3,
+      "curiosidade": 1.0
+    },
+    "jeito": [
+      "🧠 aprende rápido",
+      "⚡ agitada",
+      "😋 se sacia fácil"
+    ]
+  },
+  {
+    "id": "funcionario",
+    "name": "Fabrice",
+    "model": "molar",
+    "papel": "Pesquisador jovem do laboratório",
+    "descricao": "Chega cheio de energia, quer testar tudo ao mesmo tempo e responde em rajadas quando alguém olha para ele.",
+    "baseRate": 12,
+    "maxRate": 70,
+    "halfRate": 12,
+    "explore": 0.3,
+    "noise": 0.5,
+    "visual": {
+      "pelagem": "#9c8a72",
+      "cabelo": "#3b2a20",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "liso-franja",
+        "roupa": {
+          "cor": "#1f2328",
+          "padrao": "liso"
+        },
+        "barba": "rgba(59,42,32,.35)",
+        "oculos": "retangular"
+      }
+    },
+    "tracos": {
+      "aprendizagem": 0.8,
+      "ritmo": 0.7,
+      "saciedade": 1.0,
+      "curiosidade": 0.85
+    },
+    "jeito": [
+      "⚡ muito agitado",
+      "📉 aprende devagar"
+    ]
+  },
+  {
+    "id": "botome",
+    "name": "Botome",
+    "model": "molar",
+    "papel": "Responsável por pausas",
+    "descricao": "Responde pouco, mas em rajadas. Reage forte a punição e demora para voltar ao normal.",
+    "baseRate": 8,
+    "maxRate": 50,
+    "halfRate": 8,
+    "explore": 0.3,
+    "noise": 0.3,
+    "punishGain": 0.35,
+    "visual": {
+      "pelagem": "#b08968",
+      "cabelo": "#e5e7eb",
+      "acessorio": null,
+      "estilo": {
+        "cabelo": "grisalho",
+        "roupa": {
+          "cor": "#f8fafc",
+          "padrao": "risca",
+          "cor2": "#94a3b8"
+        }
+      }
+    },
+    "tracos": {
+      "aprendizagem": 1.1,
+      "ritmo": 1.3,
+      "saciedade": 0.9,
+      "curiosidade": 0.8
+    },
+    "jeito": [
+      "🐢 bem calmo",
+      "🙈 pouco interesse pela barra"
+    ]
+  }
+]
