@@ -9,10 +9,13 @@ código ou arte copiados, pela licença CC BY-NC-ND), (treino de comedouro, mode
 
 ## Missões
 
-Um toque em **Jogar** e o jogo segue sozinho de fase em fase. O clique solta a pelota do teto, onde o rato
+Um toque em **Jogar** e o jogo segue sozinho de fase em fase. Em **🤖 Automático** (no menu ou durante o
+jogo) ele joga sozinho e explica em uma frase o que está acontecendo; tocar no 🔔 assume o controle. O que o
+automático faz não dá estrelas. O jogo existe em português e inglês (idioma do navegador, botão PT/EN ou
+`?lang=pt|en`). O clique solta a pelota do teto, onde o rato
 está, com um clarão verde na hora: ele termina o gesto em curso e come ali. O botão 🔔 acende na hora boa de
 clicar, tem só um intervalo mecânico curto e pulsa (e vibra) se a pessoa demora. A velocidade (1×, 2×, 4×,
-8×) fica sempre visível embaixo do botão.
+8×) fica sempre visível embaixo do botão, e a escolha vale também nas fases seguintes.
 
 1. 🔔 **Clique = comida**: o clique vira reforçador condicionado.
 2. 🎯 **Modelagem**: etapas ➡️ 👃 🐾 ⬇️. O critério sobe a cada 2 acertos e desce se ficar 45 s sem acerto.

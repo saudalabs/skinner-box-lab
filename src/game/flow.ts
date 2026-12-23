@@ -16,6 +16,22 @@ export interface Result {
   realSeconds: number;
 }
 
+/** A velocidade é escolha do jogador, não da fase: vale em toda fase aberta depois dela. */
+export class SpeedChoice {
+  value: number | null = null;
+
+  choose(speed: number, flow: Flow): void {
+    this.value = speed;
+    flow.speedOverride = speed;
+  }
+
+  open(index: number, sim: Sim, mission?: Mission): Flow {
+    const flow = new Flow(index, sim, mission);
+    flow.speedOverride = this.value;
+    return flow;
+  }
+}
+
 /**
  * Uma missão em andamento: quanto tempo corre, quando o botão acende, quando sobe a etapa de modelagem
  * e quando termina. Não sabe nada de tela; o jogo e o simulador de usuário usam esta mesma classe.

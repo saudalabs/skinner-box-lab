@@ -41,19 +41,6 @@ export const CHOICES: Choice[] = [
   'pressionar',
 ];
 
-export const LABEL: Record<Behavior, string> = {
-  explorar: 'explorar',
-  farejar: 'farejar',
-  levantar: 'levantar',
-  limpar: 'se limpar',
-  comedouro: 'procurar comida',
-  aproximar: 'ir até a barra',
-  cheirarBarra: 'cheirar a barra',
-  apoiar: 'apoiar na barra',
-  pressionar: 'pressionar a barra',
-  comer: 'comer',
-};
-
 const BASE: Record<Choice, number> = {
   explorar: 1,
   farejar: 0.8,

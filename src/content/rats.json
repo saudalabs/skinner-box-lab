@@ -33,7 +33,8 @@
     "jeito": [
       "🐢 calmo",
       "🍽️ demora a se saciar"
-    ]
+    ],
+    "en": {"papel": "Mastery coordinator", "jeito": ["🐢 calm", "🍽️ slow to get full"]}
   },
   {
     "id": "molar",
@@ -71,7 +72,8 @@
     "jeito": [
       "🔍 curioso pela barra",
       "📉 aprende um pouco devagar"
-    ]
+    ],
+    "en": {"papel": "Allocation analyst", "jeito": ["🔍 curious about the lever", "📉 learns a bit slowly"]}
   },
   {
     "id": "carolina-bori",
@@ -107,7 +109,8 @@
     "jeito": [
       "🧠 aprende rápido",
       "🐢 calma"
-    ]
+    ],
+    "en": {"papel": "Rate intern", "jeito": ["🧠 learns fast", "🐢 calm"]}
   },
   {
     "id": "helder",
@@ -143,7 +146,8 @@
     "jeito": [
       "🧠 aprende muito rápido",
       "😋 se sacia fácil"
-    ]
+    ],
+    "en": {"papel": "Criteria reviewer", "jeito": ["🧠 learns very fast", "😋 fills up easily"]}
   },
   {
     "id": "olga-kubo",
@@ -178,7 +182,8 @@
     "jeito": [
       "⚡ agitada",
       "🔍 muito curiosa pela barra"
-    ]
+    ],
+    "en": {"papel": "Cubicle keeper", "jeito": ["⚡ restless", "🔍 very curious about the lever"]}
   },
   {
     "id": "ana-carolina-ramos",
@@ -215,7 +220,8 @@
       "🧠 aprende rápido",
       "⚡ agitada",
       "😋 se sacia fácil"
-    ]
+    ],
+    "en": {"papel": "Extinction manager", "jeito": ["🧠 learns fast", "⚡ restless", "😋 fills up easily"]}
   },
   {
     "id": "funcionario",
@@ -251,7 +257,8 @@
     "jeito": [
       "⚡ muito agitado",
       "📉 aprende devagar"
-    ]
+    ],
+    "en": {"papel": "Young lab researcher", "jeito": ["⚡ very restless", "📉 learns slowly"]}
   },
   {
     "id": "botome",
@@ -287,6 +294,7 @@
     "jeito": [
       "🐢 bem calmo",
       "🙈 pouco interesse pela barra"
-    ]
+    ],
+    "en": {"papel": "Break supervisor", "jeito": ["🐢 very calm", "🙈 little interest in the lever"]}
   }
 ]

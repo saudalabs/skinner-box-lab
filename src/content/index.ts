@@ -12,6 +12,8 @@ export interface RatEntry extends RatConfig {
   tracos: { aprendizagem: number; ritmo: number; saciedade: number; curiosidade: number };
   /** Traços em palavras curtas, mostrados na prévia quando a personalidade está liberada. */
   jeito: string[];
+  /** Os mesmos textos visíveis, em inglês. */
+  en: { papel: string; jeito: string[] };
 }
 
 export const RATS: RatEntry[] = ratsRaw as RatEntry[];

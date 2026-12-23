@@ -37,7 +37,8 @@ body {
 h1 { margin: 0; letter-spacing: -0.02em; }
 p { margin: 4px 0; }
 .card { backdrop-filter: blur(2px); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
-button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: none; background: none; touch-action: manipulation; }
+button, summary, select { min-height: 40px; }
 .btn { border-radius: 16px; padding: 12px 18px; font-weight: 800; border: 2px solid var(--line); background: #fff; }
 .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 .link { color: var(--brand); font-weight: 700; padding: 6px; }
@@ -46,6 +47,21 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .pill.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 
 /* ---------- início ---------- */
+.lang { font-size: .9rem; font-weight: 800; }
+.title { position: relative; }
+.title .lang { position: absolute; top: 0; right: 0; }
+.title .aim { color: var(--ink); font-weight: 800; }
+.btn.auto { border-color: var(--brand); color: var(--brand); font-size: 1.15rem; }
+.btn.auto small { display: block; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.btn.auto.compact { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 8px 14px; font-size: 1rem; text-align: left; }
+.btn.auto[aria-pressed='true'] small { color: rgba(255,255,255,.85); }
+.switch { position: relative; flex: none; width: 48px; height: 28px; border-radius: 99px; background: #cbd5e1; transition: background .2s; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; }
+[aria-pressed='true'] .switch { background: #22c55e; }
+[aria-pressed='true'] .switch::after { transform: translateX(20px); }
+.btn.auto[aria-pressed='true'] { background: var(--brand); color: #fff; }
+.coach { margin: 0; min-height: 3.4em; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px 12px; }
+
 .home { display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
 .title { text-align: center; padding: 18px 10px 8px; border-radius: 24px; background: radial-gradient(ellipse at center, rgba(255,255,255,.92) 40%, rgba(255,255,255,0) 75%); }
 .title h1 { font-size: 2.3rem; background: linear-gradient(120deg, var(--brand), var(--brand-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -116,6 +132,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 .btn.click:active { transform: translateY(5px); }
 @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 .speedbar { display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; }
+.speed-label { font-size: .85rem; font-weight: 700; color: var(--muted); }
 .speedbar .pill { min-width: 52px; padding: 8px 12px; }
 .mini-record { width: 100%; height: auto; background: #fff; border-radius: 16px; border: 1px solid var(--line); }
 
@@ -151,4 +168,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: none; backgroun
 @media (max-width: 380px) {
   .btn.click { width: 112px; height: 112px; font-size: 2.8rem; }
   .meter-row { grid-template-columns: 8.5em 1fr 2.6em; font-size: .82rem; }
+}
+
+@media (max-width: 420px) {
+  .title .lang { top: -4px; right: -4px; }
+  .title h1 { font-size: 2rem; padding-top: 14px; }
+  .bar { gap: 4px; }
+  .bar .icon { width: 40px; height: 40px; }
+  .trail { gap: 2px; }
+  .t-dot { font-size: 1rem; padding: 3px 2px; }
 }

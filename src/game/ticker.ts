@@ -1,5 +1,7 @@
+import { lang } from './i18n';
+
 /** Frases de fundo: termos de análise do comportamento passando devagar atrás do jogo. */
-export const FRASES = [
+const FRASES_PT = [
   'reforço positivo',
   'contingência de três termos',
   'SD → R → SR',
@@ -38,16 +40,56 @@ export const FRASES = [
   'o rato tem sempre razão',
 ];
 
-/** Monta o fundo uma vez, fora da área que o jogo redesenha. */
+const FRASES_EN = [
+  'positive reinforcement',
+  'three-term contingency',
+  'SD → R → SR',
+  'shaping by successive approximations',
+  'João Henrique Schuster, molar behaviorist',
+  'matching law',
+  'fixed ratio',
+  'variable interval',
+  'extinction',
+  'extinction burst',
+  'stimulus control',
+  'verbal behavior',
+  'operant',
+  'respondent',
+  'radical behaviorism',
+  'selection by consequences',
+  'Keller & Schoenfeld',
+  'Carolina Bori',
+  'stimulus equivalence',
+  'conditioned reinforcer',
+  'deprivation and satiation',
+  'cumulative record',
+  'functional analysis',
+  'AC',
+  'PCDC',
+  'Programming of Conditions for Behavior Development',
+  'Carolina Bori and PCDC',
+  'Nádia Kienen',
+  'Anna Ramos',
+  'Olga Kubo',
+  'Botomé',
+  'Helder',
+  'target behavior',
+  'programmed instruction',
+  'errorless learning',
+  'the rat is always right',
+];
+
+/** Monta o fundo, fora da área que o jogo redesenha; chamar de novo troca o idioma. */
 export function mountTicker(): void {
-  if (document.querySelector('.ticker')) return;
+  const frases = lang() === 'pt' ? FRASES_PT : FRASES_EN;
+  document.querySelector('.ticker')?.remove();
   const ticker = document.createElement('div');
   ticker.className = 'ticker';
   ticker.setAttribute('aria-hidden', 'true');
   const rows = 7;
   for (let r = 0; r < rows; r++) {
     // cada linha começa num ponto diferente da lista, para as linhas não se repetirem lado a lado
-    const order = FRASES.map((_, i) => FRASES[(i * 5 + r * 3) % FRASES.length]);
+    const order = frases.map((_, i) => frases[(i * 5 + r * 3) % frases.length]);
     const text = order.join('  ·  ');
     const row = document.createElement('div');
     row.className = 'ticker-row';

@@ -1,15 +1,20 @@
 import { RATS, type RatEntry } from '../content';
 import type { ScheduleSpec } from '../core/schedules';
 import { Sound } from './audio';
-import { Flow } from './flow';
+import { AutoPlayer } from './auto';
+import { SpeedChoice, type Flow } from './flow';
+import { lang, pickLang, setLang, t } from './i18n';
 import { LIVRE, MISSIONS } from './missions';
 import { drawRatPreview, drawRecord, H, Renderer, W, type RatLook } from './render';
-import { CHOICES, freshBrain, LABEL, Sim, type Behavior, type BarMode, type Brain, type ClickReport } from './sim';
+import { CHOICES, freshBrain, Sim, type Behavior, type BarMode, type Brain, type ClickReport } from './sim';
 import { mountTicker } from './ticker';
 
 const SPEEDS = [1, 2, 4, 8];
 const CELEBRATION_MS = 2500;
+/** No automático, mais tempo para ler o que a fase ensinou. */
+const AUTO_CELEBRATION_MS = 5000;
 
+const KEY_LANG = 'cs2:idioma';
 const KEY_PROGRESS = 'cs2:progresso';
 const KEY_RAT = 'cs2:rato';
 const brainKey = (id: string): string => `cs2:cerebro:${id}`;
@@ -55,18 +60,18 @@ const EMOJI: Record<Behavior, string> = {
 };
 
 /** Um botão só alterna o modo da barra: normal → automática → desativada. */
-const BAR_LABEL: Record<BarMode, string> = { normal: '🎚️ barra', auto: '🤖 barra auto', off: '🚫 sem barra' };
 const BAR_NEXT: Record<BarMode, BarMode> = { normal: 'auto', auto: 'off', off: 'normal' };
 
-const FREE_SCHEDULES: Array<{ label: string; spec: ScheduleSpec | null }> = [
-  { label: '✋ Só você clica', spec: null },
-  { label: 'CRF: toda pressão', spec: { kind: 'FR', n: 1 } },
-  { label: 'FR 5', spec: { kind: 'FR', n: 5 } },
-  { label: 'FR 15', spec: { kind: 'FR', n: 15 } },
-  { label: 'VR 5', spec: { kind: 'VR', n: 5 } },
-  { label: 'VI 10 s', spec: { kind: 'VI', ms: 10_000 } },
-  { label: 'FI 15 s', spec: { kind: 'FI', ms: 15_000 } },
-  { label: 'Extinção', spec: { kind: 'EXT' } },
+/** Os nomes dos esquemas ficam em `i18n.ts`, na mesma ordem. */
+const FREE_SCHEDULES: Array<ScheduleSpec | null> = [
+  null,
+  { kind: 'FR', n: 1 },
+  { kind: 'FR', n: 5 },
+  { kind: 'FR', n: 15 },
+  { kind: 'VR', n: 5 },
+  { kind: 'VI', ms: 10_000 },
+  { kind: 'FI', ms: 15_000 },
+  { kind: 'EXT' },
 ];
 
 const esc = (s: string): string =>
@@ -87,8 +92,15 @@ interface Progresso {
   personalidades?: number;
 }
 
-export function startGame(root: HTMLElement): void {
+function applyLang(): void {
+  document.documentElement.lang = t().html;
+  document.title = t().title;
   mountTicker();
+}
+
+export function startGame(root: HTMLElement): void {
+  setLang(pickLang(location.search, store.get(KEY_LANG), navigator.language));
+  applyLang();
   new Game(root).home();
 }
 
@@ -112,6 +124,11 @@ class Game {
   private tab: 'mente' | 'registro' = 'mente';
   /** Mente/registro começa aberto; lembra se o jogador fechou. */
   private detailsOpen = true;
+  private speed = new SpeedChoice();
+  /** Modo automático em curso; `null` quando é a pessoa que joga. */
+  private auto: AutoPlayer | null = null;
+  /** O rato em cena nasceu numa demonstração aberta pelo menu. */
+  private demo = false;
 
   constructor(private readonly root: HTMLElement) {
     this.ratId = store.get<string>(KEY_RAT) ?? RATS[0].id;
@@ -120,7 +137,8 @@ class Game {
     root.addEventListener('click', e => this.onClick(e));
     root.addEventListener('change', e => this.onChange(e));
     window.addEventListener('keydown', e => {
-      if (e.code === 'Space' && this.flow && !(e.target instanceof HTMLSelectElement)) {
+      const other = e.target instanceof HTMLSelectElement || (e.target instanceof HTMLButtonElement && e.target.dataset.action !== 'click');
+      if (e.code === 'Space' && this.flow && !other) {
         e.preventDefault();
         this.studentClick();
       }
@@ -150,12 +168,15 @@ class Game {
 
   home(): void {
     this.stop();
+    this.auto = null;
+    this.demo = false;
+    this.paused = false;
     const total = Object.values(this.progress.estrelas).reduce((a, b) => a + b, 0);
     const started = total > 0;
     const missions = MISSIONS.map((m, i) => {
       const s = this.progress.estrelas[m.id] ?? 0;
       const open = this.unlocked(i);
-      return `<button class="m-dot ${open ? '' : 'locked'} ${s ? 'done' : ''}" data-mission="${i}" ${open ? '' : 'disabled'} aria-label="${esc(m.titulo)}">
+      return `<button class="m-dot ${open ? '' : 'locked'} ${s ? 'done' : ''}" data-mission="${i}" ${open ? '' : 'disabled'} aria-label="${esc(t().missions[m.id].titulo)}">
         <span class="m-icon">${open ? m.icone : '🔒'}</span><span class="m-stars">${s ? stars(s) : ''}</span>
       </button>`;
     }).join('');
@@ -164,17 +185,21 @@ class Game {
         `<button class="rat-chip ${r.id === this.ratId ? 'on' : ''}" data-rat="${r.id}"><i style="background:${r.visual.pelagem}"></i>${esc(r.name)}${this.hasPersonality(r) ? ' ✨' : ''}</button>`,
     ).join('');
     const rat = this.rat;
+    const words = ratText(rat);
     const personality = this.hasPersonality(rat)
-      ? `<div class="traits">${rat.jeito.map(j => `<span>${esc(j)}</span>`).join('')}</div>`
-      : `<div class="traits locked"><span>🔒 personalidade · 🏁 termine as 6 fases</span></div>`;
+      ? `<div class="traits">${words.jeito.map(j => `<span>${esc(j)}</span>`).join('')}</div>`
+      : `<div class="traits locked"><span>${t().lockedTraits}</span></div>`;
 
     this.root.innerHTML = `
       <main class="home">
         <header class="title">
-          <h1>Caixa Skinner</h1>
-          <p>Treine um rato com o clique 🔔</p>
+          ${this.langButton()}
+          <h1>${t().title}</h1>
+          <p class="aim">${t().goal}</p>
+          <p>${t().howTo}</p>
         </header>
-        <button class="btn play" data-action="play">▶ ${started ? 'Continuar' : 'Jogar'}</button>
+        <button class="btn play" data-action="play">${started ? t().resume : t().play}</button>
+        <button class="btn auto" data-action="demo">${t().auto}<small>${t().autoSub}</small></button>
         <div class="m-row">${missions}</div>
         <p class="total">${total} / ${MISSIONS.length * 3} ★</p>
         <div class="rats">${rats}</div>
@@ -182,17 +207,21 @@ class Game {
           <canvas width="360" height="170" data-role="rat-preview" aria-label="${esc(this.rat.name)}"></canvas>
           <div class="rat-info">
             <strong>${esc(rat.name)}</strong>
-            <small>${esc(rat.papel)}</small>
+            <small>${esc(words.papel)}</small>
             ${personality}
           </div>
         </div>
         <div class="home-links">
-          <button class="link" data-action="free">🧪 laboratório livre</button>
-          ${store.get<Brain>(brainKey(this.ratId)) ? '<button class="link" data-action="new-rat">🔄 rato novo</button>' : ''}
+          <button class="link" data-action="free">${t().freeLab}</button>
+          ${store.get<Brain>(brainKey(this.ratId)) ? `<button class="link" data-action="new-rat">${t().newRat}</button>` : ''}
         </div>
-        <footer class="credits">Inspirado no Sniffy (Alloway, Wilson e Graham) e no Training Game de Karen Pryor.</footer>
+        <footer class="credits">${t().credits}</footer>
       </main>`;
     this.startPreview();
+  }
+
+  private langButton(): string {
+    return `<button class="icon lang" data-action="lang" aria-label="${t().otherLangLabel}">${t().otherLang}</button>`;
   }
 
   /** Rato escolhido animado no menu, alternando comportamentos. */
@@ -211,13 +240,13 @@ class Game {
 
   // ---------------- jogo ----------------
 
-  private start(index: number): void {
+  private start(index: number, fresh = false): void {
     if (!this.sim) {
-      const brain = store.get<Brain>(brainKey(this.ratId)) ?? freshBrain();
+      const brain = (fresh ? null : store.get<Brain>(brainKey(this.ratId))) ?? freshBrain();
       const traits = this.hasPersonality(this.rat) ? this.rat.tracos : {};
       this.sim = new Sim(Math.floor(Math.random() * 1e9), brain, traits);
     }
-    this.flow = index >= 0 ? new Flow(index, this.sim) : new Flow(-1, this.sim, LIVRE);
+    this.flow = index >= 0 ? this.speed.open(index, this.sim) : this.speed.open(-1, this.sim, LIVRE);
     this.celebrateUntil = 0;
     this.mountPlay();
   }
@@ -228,15 +257,16 @@ class Game {
     const m = flow.mission;
     const free = flow.index < 0;
     const trail = free
-      ? `<span class="trail-free">${m.icone} ${esc(m.titulo)}</span>`
+      ? `<span class="trail-free">${m.icone} ${esc(t().missions[m.id].titulo)}</span>`
       : MISSIONS.map((x, i) => `<span class="t-dot ${i === flow.index ? 'on' : i < flow.index ? 'past' : ''}">${x.icone}</span>`).join('');
 
     this.root.innerHTML = `
       <main class="game">
         <header class="bar">
-          <button class="icon" data-action="home" aria-label="voltar">←</button>
+          <button class="icon" data-action="home" aria-label="${t().back}">←</button>
           <div class="trail">${trail}</div>
-          <button class="icon" data-action="sound" aria-label="som">${this.sound.enabled ? '🔊' : '🔇'}</button>
+          <button class="icon" data-action="sound" aria-label="${t().sound}">${this.sound.enabled ? '🔊' : '🔇'}</button>
+          ${this.langButton()}
         </header>
 
         <div class="goal" ${free ? 'hidden' : ''}>
@@ -244,30 +274,35 @@ class Game {
           <div class="progress"><i data-role="goal-bar"></i></div>
         </div>
 
+        <button class="btn auto compact" data-action="auto"></button>
+
         <div class="stage">
-          <canvas width="${W}" height="${H}" data-role="canvas" aria-label="caixa de Skinner"></canvas>
+          <canvas width="${W}" height="${H}" data-role="canvas" aria-label="${t().box}"></canvas>
           <div class="hud"><span data-role="behavior"></span><span data-role="speed-badge"></span></div>
         </div>
 
+        <p class="coach" data-role="coach" aria-live="polite"></p>
+
         <div class="action" data-role="action">
           ${m.cliqueManual
-            ? `<button class="btn click" data-action="click" aria-label="clique e pelota">🔔</button>`
-            : `<canvas class="mini-record" width="640" height="150" data-role="mini-record" aria-label="registro cumulativo"></canvas>`}
+            ? `<button class="btn click" data-action="click" aria-label="${t().clickButton}">🔔</button>`
+            : `<canvas class="mini-record" width="640" height="150" data-role="mini-record" aria-label="${t().record}"></canvas>`}
         </div>
 
         <div class="speedbar" data-role="speedbar">
-          <button class="icon" data-action="pause" aria-label="pausar">${this.paused ? '▶' : '⏸'}</button>
+          <button class="icon" data-action="pause" aria-label="${t().pause}">${this.paused ? '▶' : '⏸'}</button>
+          <span class="speed-label">${t().speed}</span>
           ${SPEEDS.map(v => `<button class="pill" data-speed="${v}">${v}×</button>`).join('')}
-          <button class="pill bar-mode" data-action="bar" aria-label="modo da barra">${BAR_LABEL[this.sim?.barMode ?? 'normal']}</button>
+          <button class="pill bar-mode" data-action="bar" aria-label="${t().barMode}">${t().bar[this.sim?.barMode ?? 'normal']}</button>
         </div>
 
         ${free ? this.freeControls() : ''}
 
         <details class="more" ${this.detailsOpen ? 'open' : ''}>
-          <summary>🧠 mente do rato · 📈 registro</summary>
+          <summary>${t().details}</summary>
           <nav class="tabs">
-            <button data-tab="mente" class="${this.tab === 'mente' ? 'on' : ''}">🧠 mente</button>
-            <button data-tab="registro" class="${this.tab === 'registro' ? 'on' : ''}">📈 registro</button>
+            <button data-tab="mente" class="${this.tab === 'mente' ? 'on' : ''}">${t().mind}</button>
+            <button data-tab="registro" class="${this.tab === 'registro' ? 'on' : ''}">${t().recordTab}</button>
           </nav>
           <section class="panel" data-role="panel"></section>
         </details>
@@ -279,10 +314,14 @@ class Game {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     this.renderer = new Renderer(ctx);
-    canvas.addEventListener('pointerdown', () => this.studentClick());
+    // no automático, só o botão 🔔 assume o controle: rolar a tela por cima da caixa não conta
+    canvas.addEventListener('pointerdown', () => {
+      if (!this.auto) this.studentClick();
+    });
     const details = this.root.querySelector<HTMLDetailsElement>('details.more');
     details?.addEventListener('toggle', () => (this.detailsOpen = details.open));
     this.recordCanvas = null;
+    this.showAuto();
     this.seenEvents = this.sim?.events.length ?? 0;
     this.lastFrame = null;
     cancelAnimationFrame(this.rafId);
@@ -292,14 +331,14 @@ class Game {
   private freeControls(): string {
     const sim = this.sim;
     const options = FREE_SCHEDULES.map(
-      (s, i) => `<option value="${i}" ${JSON.stringify(s.spec) === JSON.stringify(sim?.scheduleSpec ?? null) ? 'selected' : ''}>${s.label}</option>`,
+      (spec, i) => `<option value="${i}" ${JSON.stringify(spec) === JSON.stringify(sim?.scheduleSpec ?? null) ? 'selected' : ''}>${t().schedules[i]}</option>`,
     ).join('');
     return `
       <div class="free">
         <label>⚙️<select data-field="schedule">${options}</select></label>
         <label>💡<select data-field="light">
-          <option value="off" ${sim?.lightCycle === null ? 'selected' : ''}>sem luz</option>
-          <option value="on" ${sim?.lightCycle !== null ? 'selected' : ''}>luz: S+ / S−</option>
+          <option value="off" ${sim?.lightCycle === null ? 'selected' : ''}>${t().noLight}</option>
+          <option value="on" ${sim?.lightCycle !== null ? 'selected' : ''}>${t().light}</option>
         </select></label>
       </div>`;
   }
@@ -308,7 +347,12 @@ class Game {
     const flow = this.flow;
     const sim = this.sim;
     if (!flow || !sim || !this.renderer) return;
-    if (!this.paused && this.lastFrame !== null) flow.advance(Math.min(0.25, (now - this.lastFrame) / 1000));
+    if (!this.paused && this.lastFrame !== null) {
+      const seconds = Math.min(0.25, (now - this.lastFrame) / 1000);
+      flow.advance(seconds);
+      const report = this.auto?.tick(flow, seconds);
+      if (report) this.showClick(report);
+    }
     this.lastFrame = now;
     this.handleEvents(now);
     this.renderer.draw(sim, lookOf(this.rat), now);
@@ -337,15 +381,32 @@ class Game {
 
   private studentClick(): void {
     const flow = this.flow;
-    const sim = this.sim;
-    if (!flow || !sim || !this.renderer || flow.result) return;
+    if (!flow || flow.result) return;
+    // tocar no botão principal assume o controle
+    if (this.auto) {
+      this.auto = null;
+      this.showAuto();
+    }
     const report = flow.click();
-    if (!report) return;
+    if (report) this.showClick(report);
+  }
+
+  private showClick(report: ClickReport): void {
+    const flow = this.flow;
+    const sim = this.sim;
+    if (!flow || !sim || !this.renderer) return;
     this.seenEvents = sim.events.length;
     this.sound.click();
     this.sound.pellet();
     const { text, color } = describe(report, flow.targets.length > 0 || !!flow.mission.etapas);
     this.renderer.float(text, color, performance.now(), sim);
+  }
+
+  private showAuto(): void {
+    const button = this.root.querySelector<HTMLElement>('[data-action=auto]');
+    if (!button) return;
+    button.innerHTML = `<span>${this.auto ? t().autoOn : t().autoOff}<small>${this.auto ? t().autoOnSub : t().autoOffSub}</small></span><i class="switch"></i>`;
+    button.setAttribute('aria-pressed', String(!!this.auto));
   }
 
   private updateHud(now: number): void {
@@ -356,18 +417,23 @@ class Game {
     const m = flow.mission;
 
     const behavior = q<HTMLElement>('[data-role=behavior]');
-    if (behavior) behavior.textContent = `${EMOJI[sim.behavior]} ${LABEL[sim.behavior]}`;
+    if (behavior) behavior.textContent = `${EMOJI[sim.behavior]} ${t().behavior[sim.behavior]}`;
     const badge = q<HTMLElement>('[data-role=speed-badge]');
     if (badge) badge.textContent = flow.speed > 1 ? `⏩ ${flow.speed}×` : '';
     // a velocidade em uso fica marcada, seja a da fase, seja a escolhida pelo jogador
     this.root.querySelectorAll<HTMLElement>('[data-speed]').forEach(b => b.classList.toggle('on', Number(b.dataset.speed) === flow.speed));
+
+    // uma frase: o que fazer agora, ou o que o automático está fazendo
+    const coach = q<HTMLElement>('[data-role=coach]');
+    const sentence = this.auto ? t().say[this.auto.sentence] : t().hint[m.etapas ? `${m.id}${flow.stepIndex}` : m.id];
+    if (coach && coach.textContent !== sentence) coach.textContent = sentence;
 
     // etapas da modelagem em ícones; nas outras fases, só o ícone da fase
     const steps = q<HTMLElement>('[data-role=steps]');
     if (steps) {
       const html = m.etapas
         ? m.etapas.map((e, i) => `<span class="step ${i === flow.stepIndex ? 'on' : i < flow.stepIndex ? 'past' : ''}">${e.icone}</span>`).join('<span class="arrow">›</span>')
-        : `<span class="step on">${m.icone}</span><span class="step-title">${esc(m.titulo)}</span>`;
+        : `<span class="step on">${m.icone}</span><span class="step-title">${esc(t().missions[m.id].titulo)}</span>`;
       if (steps.dataset.html !== html) {
         steps.innerHTML = html;
         steps.dataset.html = html;
@@ -408,11 +474,11 @@ class Game {
       const total = CHOICES.reduce((sum, b) => sum + w[b], 0);
       const bars = CHOICES.map(b => {
         const pct = Math.round((w[b] / total) * 100);
-        return `<div class="meter-row ${flow.targets.includes(b) ? 'target' : ''}"><span>${EMOJI[b]} ${esc(LABEL[b])}</span><b><i style="width:${pct}%"></i></b><em>${pct}%</em></div>`;
+        return `<div class="meter-row ${flow.targets.includes(b) ? 'target' : ''}"><span>${EMOJI[b]} ${esc(t().behavior[b])}</span><b><i style="width:${pct}%"></i></b><em>${pct}%</em></div>`;
       }).join('');
       panel.innerHTML = `${bars}
         <div class="meter-row special"><span>🔔 = 🍽️</span><b><i style="width:${Math.round(sim.vMag * 100)}%"></i></b><em>${Math.round(sim.vMag * 100)}%</em></div>
-        <div class="meter-row special"><span>😋 fome</span><b><i style="width:${Math.round(sim.hunger * 100)}%"></i></b><em>${Math.round(sim.hunger * 100)}%</em></div>`;
+        <div class="meter-row special"><span>${t().hunger}</span><b><i style="width:${Math.round(sim.hunger * 100)}%"></i></b><em>${Math.round(sim.hunger * 100)}%</em></div>`;
     } else {
       if (!this.recordCanvas || !panel.contains(this.recordCanvas)) {
         panel.innerHTML = '<canvas width="640" height="200" data-role="record"></canvas>';
@@ -426,16 +492,20 @@ class Game {
     const flow = this.flow;
     if (!flow?.result) return;
     const m = flow.mission;
-    const before = this.progress.estrelas[m.id] ?? 0;
-    this.progress.estrelas[m.id] = Math.max(before, flow.result.stars);
-    store.set(KEY_PROGRESS, this.progress);
-    this.saveBrain();
-    this.celebrateUntil = now + CELEBRATION_MS;
+    // o que o automático faz é demonstração: não dá estrela nem libera rato
+    const demo = !!this.auto;
+    if (!demo) {
+      this.progress.estrelas[m.id] = Math.max(this.progress.estrelas[m.id] ?? 0, flow.result.stars);
+      store.set(KEY_PROGRESS, this.progress);
+      this.saveBrain();
+    }
+    const wait = demo ? AUTO_CELEBRATION_MS : CELEBRATION_MS;
+    this.celebrateUntil = now + wait;
     const modal = this.root.querySelector<HTMLElement>('[data-role=modal]');
     if (!modal) return;
     // ciclo completo: libera a personalidade do próximo rato
     let unlockedRat: RatEntry | null = null;
-    if (flow.isLast) {
+    if (flow.isLast && !demo && MISSIONS.every(x => this.progress.estrelas[x.id])) {
       const count = this.progress.personalidades ?? 0;
       if (count < RATS.length) {
         unlockedRat = RATS[count];
@@ -444,24 +514,35 @@ class Game {
       }
     }
     const unlockedHtml = unlockedRat
-      ? `<div class="unlock"><span>🔓 ${esc(unlockedRat.name)}</span><small>${unlockedRat.jeito.map(esc).join(' · ')}</small></div>`
+      ? `<div class="unlock"><span>🔓 ${esc(unlockedRat.name)}</span><small>${ratText(unlockedRat).jeito.map(esc).join(' · ')}</small></div>`
       : '';
     const total = Object.values(this.progress.estrelas).reduce((a, b) => a + b, 0);
+    const licao = esc(t().missions[m.id].licao);
+    const starsHtml = demo ? '' : `<div class="big-stars">${stars(flow.result.stars)}</div>`;
     modal.classList.remove('hidden');
+    if (flow.isLast && demo) {
+      modal.innerHTML = `<div class="done card">
+          <div class="big">${m.icone}</div>
+          <p>${licao}</p>
+          <p><strong>${t().demoEnd}</strong></p>
+          <div class="row"><button class="btn primary" data-action="play">${t().playMyself}</button><button class="btn" data-action="home">🏠</button></div>
+        </div>`;
+      return;
+    }
     modal.innerHTML = flow.isLast
       ? `<div class="done card" data-action="home">
           <div class="big">🏆</div>
-          <div class="big-stars">${stars(flow.result.stars)}</div>
-          <p>${esc(m.licao)}</p>
+          ${starsHtml}
+          <p>${licao}</p>
           <p class="total">${total} / ${MISSIONS.length * 3} ★</p>
           ${unlockedHtml}
-          <div class="row"><button class="btn primary" data-action="free">🧪 laboratório livre</button><button class="btn" data-action="home">🏠</button></div>
+          <div class="row"><button class="btn primary" data-action="free">${t().freeLab}</button><button class="btn" data-action="home">🏠</button></div>
         </div>`
       : `<div class="done card" data-action="next">
           <div class="big">${m.icone}</div>
-          <div class="big-stars">${stars(flow.result.stars)}</div>
-          <p>${esc(m.licao)}</p>
-          <div class="countdown"><i></i></div>
+          ${starsHtml}
+          <p>${licao}</p>
+          <div class="countdown"><i style="animation-duration:${wait}ms"></i></div>
         </div>`;
   }
 
@@ -472,7 +553,9 @@ class Game {
   }
 
   private saveBrain(): void {
-    if (this.sim) store.set(brainKey(this.ratId), this.sim.snapshot());
+    // a demonstração não mexe no rato salvo
+    if (!this.sim || this.auto || (this.demo && store.get(brainKey(this.ratId)))) return;
+    store.set(brainKey(this.ratId), this.sim.snapshot());
   }
 
   private stop(): void {
@@ -502,7 +585,11 @@ class Game {
       return;
     }
     if (el.dataset.speed && this.flow) {
-      this.flow.speedOverride = Number(el.dataset.speed);
+      this.speed.choose(Number(el.dataset.speed), this.flow);
+      // escolher velocidade com o jogo pausado também volta a rodar
+      this.paused = false;
+      const pause = this.root.querySelector('[data-action=pause]');
+      if (pause) pause.textContent = '⏸';
       return;
     }
     if (el.dataset.tab) {
@@ -515,9 +602,42 @@ class Game {
     switch (el.dataset.action) {
       case 'play':
         this.stop();
+        this.auto = null;
+        this.demo = false;
         this.start(this.nextIndex());
         break;
+      case 'demo':
+        this.stop();
+        this.auto = new AutoPlayer();
+        this.demo = true;
+        this.start(0, true);
+        break;
+      case 'auto':
+        if (this.auto) this.auto = null;
+        else {
+          this.saveBrain();
+          this.auto = new AutoPlayer();
+          this.paused = false;
+          const pause = this.root.querySelector('[data-action=pause]');
+          if (pause) pause.textContent = '⏸';
+        }
+        this.showAuto();
+        break;
+      case 'lang': {
+        setLang(lang() === 'pt' ? 'en' : 'pt');
+        store.set(KEY_LANG, lang());
+        const url = new URL(location.href);
+        if (url.searchParams.has('lang')) {
+          url.searchParams.set('lang', lang());
+          history.replaceState(null, '', url);
+        }
+        applyLang();
+        if (this.flow) this.mountPlay();
+        else this.home();
+        break;
+      }
       case 'free':
+        this.auto = null;
         this.stop();
         this.start(-1);
         break;
@@ -534,7 +654,7 @@ class Game {
         const sim = this.sim;
         if (!sim) break;
         sim.barMode = BAR_NEXT[sim.barMode];
-        el.textContent = BAR_LABEL[sim.barMode];
+        el.textContent = t().bar[sim.barMode];
         break;
       }
       case 'pause':
@@ -558,14 +678,16 @@ class Game {
     const el = e.target as HTMLSelectElement;
     const sim = this.sim;
     if (!sim) return;
-    if (el.dataset.field === 'schedule') sim.setSchedule(FREE_SCHEDULES[Number(el.value)].spec);
+    if (el.dataset.field === 'schedule') sim.setSchedule(FREE_SCHEDULES[Number(el.value)]);
     if (el.dataset.field === 'light') sim.setLightCycle(el.value === 'on' ? 20 : null);
   }
 }
 
+const ratText = (rat: RatEntry): { papel: string; jeito: string[] } => (lang() === 'pt' ? rat : rat.en);
+
 /** Texto curto do que o clique fez, para aparecer em cima do rato. */
 function describe(report: ClickReport, scoring: boolean): { text: string; color: string } {
-  const what = `${EMOJI[report.reinforced]} ${LABEL[report.reinforced]}`;
+  const what = `${EMOJI[report.reinforced]} ${t().behavior[report.reinforced]}`;
   // primeiro clique de um rato novo: clique e comida ainda se associando
   if (report.quality === 'sem-efeito') return { text: '🔔…😋', color: '#64748b' };
   if (!scoring) return { text: `+ ${what}`, color: '#7c3aed' };

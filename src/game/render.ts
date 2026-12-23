@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { BAR_X, type Behavior, type Sim, type SimEvent } from './sim';
 
 export type CabeloEstilo = 'topete' | 'curto' | 'cacheado' | 'liso-franja' | 'grisalho';
@@ -129,7 +130,7 @@ export class Renderer {
       c.fillStyle = `rgba(124,58,237,${1 - k})`;
       c.font = 'bold 22px system-ui, sans-serif';
       c.textAlign = 'center';
-      c.fillText('clique!', W - 70, 82 - k * 16);
+      c.fillText(t().clickWord, W - 70, 82 - k * 16);
     }
 
     // pelotas: caem do teto e ficam no chão até ele comer

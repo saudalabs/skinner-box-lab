@@ -16,11 +16,8 @@ export interface Etapa {
 
 export interface Mission {
   id: string;
-  /** Ícone que identifica a missão sem precisar ler. */
+  /** Ícone que identifica a missão sem precisar ler. Título e lição ficam em `i18n.ts`, por `id`. */
   icone: string;
-  titulo: string;
-  /** Uma frase, para quem quiser ler, mostrada ao concluir. */
-  licao: string;
   cliqueManual: boolean;
   esquema: ScheduleSpec | null;
   luz: number | null;
@@ -43,8 +40,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'clique',
     icone: '🔔',
-    titulo: 'Clique = comida',
-    licao: 'O clique virou reforçador condicionado: pareado com a comida, agora ele reforça na hora.',
     cliqueManual: true,
     esquema: null,
     luz: null,
@@ -59,8 +54,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'modelagem',
     icone: '🎯',
-    titulo: 'Modelagem',
-    licao: 'Você modelou por aproximações sucessivas: reforçou passos cada vez mais perto da pressão na barra.',
     cliqueManual: true,
     esquema: null,
     luz: null,
@@ -87,8 +80,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'continuo',
     icone: '⚙️',
-    titulo: 'Reforço contínuo',
-    licao: 'Em reforço contínuo (CRF), cada resposta é reforçada.',
     cliqueManual: false,
     esquema: { kind: 'FR', n: 1 },
     luz: null,
@@ -101,8 +92,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'razao',
     icone: '🔁',
-    titulo: 'Razão fixa 5',
-    licao: 'Em razão fixa, quanto mais rápido ele responde, mais reforço ganha. A taxa sobe.',
     cliqueManual: false,
     esquema: { kind: 'FR', n: 5 },
     luz: null,
@@ -115,8 +104,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'extincao',
     icone: '🚫',
-    titulo: 'Extinção',
-    licao: 'Sem reforço, o comportamento cai, mas primeiro vem o surto de extinção.',
     cliqueManual: false,
     esquema: null,
     luz: null,
@@ -129,8 +116,6 @@ export const MISSIONS: Mission[] = [
   {
     id: 'luz',
     icone: '💡',
-    titulo: 'Luz que manda',
-    licao: 'A luz virou estímulo discriminativo: ele pressiona mais quando ela está acesa.',
     cliqueManual: false,
     esquema: { kind: 'VI', ms: 5000 },
     luz: 20,
@@ -152,8 +137,6 @@ export const MISSIONS: Mission[] = [
 export const LIVRE: Mission = {
   id: 'livre',
   icone: '🧪',
-  titulo: 'Laboratório livre',
-  licao: '',
   cliqueManual: true,
   esquema: null,
   luz: null,
